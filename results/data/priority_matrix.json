@@ -1,0 +1,572 @@
+{
+  "ahp_weights": {
+    "C1 Supervivencia": 0.3868,
+    "C2 Frecuencia": 0.1194,
+    "C3 Influencia": 0.2122,
+    "C4 Sensibilidad": 0.2122,
+    "C5 Cómputo": 0.0693
+  },
+  "ahp_CR": 0.003852294641356573,
+  "lambda_max": 5.0172582799932774,
+  "variables": [
+    {
+      "id": "E1",
+      "name": "Réplicas sísmicas",
+      "type": "externa",
+      "unit": "Bernoulli/paso",
+      "range": "p∈{0,0.02,0.05}; r∈[3,5]",
+      "scores": [
+        5.0,
+        3.0,
+        5.0,
+        3.23,
+        3.0
+      ],
+      "c4_source": "medido",
+      "measured_delta_pp": 19.5,
+      "priority": 4.246522997030651,
+      "rank": 1,
+      "p_top5": 0.9926
+    },
+    {
+      "id": "I2",
+      "name": "Tiempo de respuesta",
+      "type": "interna",
+      "unit": "pasos",
+      "range": "contacto − detección",
+      "scores": [
+        5.0,
+        5.0,
+        1.25,
+        5.0,
+        2.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 3.9961885102640404,
+      "rank": 2,
+      "p_top5": 0.9926
+    },
+    {
+      "id": "E5",
+      "name": "Ubicación de civiles atrapados",
+      "type": "externa",
+      "unit": "celdas",
+      "range": "20 civiles en bordes de manzana",
+      "scores": [
+        5.0,
+        5.0,
+        1.75,
+        4.0,
+        3.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 3.9594220384894068,
+      "rank": 3,
+      "p_top5": 1.0
+    },
+    {
+      "id": "I1",
+      "name": "Capacidad de transporte",
+      "type": "interna",
+      "unit": "civiles/ambulancia",
+      "range": "1 × 4 ambulancias",
+      "scores": [
+        5.0,
+        5.0,
+        1.25,
+        5.0,
+        1.0
+      ],
+      "c4_source": "medido",
+      "measured_delta_pp": 35.0,
+      "priority": 3.926849181556783,
+      "rank": 4,
+      "p_top5": 0.9414
+    },
+    {
+      "id": "E3",
+      "name": "Propagación del fuego",
+      "type": "externa",
+      "unit": "intensidad 0–3",
+      "range": "p_spread=0.02k",
+      "scores": [
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        2.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 3.8613213425854847,
+      "rank": 5,
+      "p_top5": 0.886
+    },
+    {
+      "id": "E7",
+      "name": "Transitabilidad de rutas",
+      "type": "externa",
+      "unit": "p(pasar)",
+      "range": "1−b_blk ∈ [0,1]",
+      "scores": [
+        4.0,
+        5.0,
+        1.75,
+        4.0,
+        4.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 3.6419642240409833,
+      "rank": 6,
+      "p_top5": 0.1432
+    },
+    {
+      "id": "E2",
+      "name": "Bloqueo dinámico de calles",
+      "type": "externa",
+      "unit": "unid. escombro",
+      "range": "15% inicial; 1–3 u/celda",
+      "scores": [
+        4.0,
+        5.0,
+        1.25,
+        4.0,
+        4.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 3.5358584235590915,
+      "rank": 7,
+      "p_top5": 0.0066
+    },
+    {
+      "id": "I10",
+      "name": "Factor de descuento γ",
+      "type": "interna",
+      "unit": "adimensional",
+      "range": "{0.5,0.9,0.95,0.99}",
+      "scores": [
+        4.0,
+        5.0,
+        1.5,
+        3.34,
+        5.0
+      ],
+      "c4_source": "medido",
+      "measured_delta_pp": 20.5,
+      "priority": 3.5187973147310943,
+      "rank": 8,
+      "p_top5": 0.0376
+    },
+    {
+      "id": "I8",
+      "name": "Estado de tareas asignadas",
+      "type": "interna",
+      "unit": "{abierta…hecha}",
+      "range": "CNP con temporizadores",
+      "scores": [
+        4.0,
+        5.0,
+        1.0,
+        4.0,
+        3.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 3.4134661946108884,
+      "rank": 9,
+      "p_top5": 0.0
+    },
+    {
+      "id": "I7",
+      "name": "Conocimiento parcial del mapa",
+      "type": "interna",
+      "unit": "celdas vistas",
+      "range": "radio sensor 3 (Chebyshev)",
+      "scores": [
+        4.0,
+        5.0,
+        1.75,
+        2.34,
+        3.0
+      ],
+      "c4_source": "medido",
+      "measured_delta_pp": 11.75,
+      "priority": 3.220959956593742,
+      "rank": 10,
+      "p_top5": 0.0
+    },
+    {
+      "id": "I9",
+      "name": "Incertidumbre de creencia H(b)",
+      "type": "interna",
+      "unit": "bits",
+      "range": "≈40–130 bits",
+      "scores": [
+        4.0,
+        5.0,
+        1.5,
+        2.03,
+        4.0
+      ],
+      "c4_source": "medido",
+      "measured_delta_pp": 9.0,
+      "priority": 3.1705513104714367,
+      "rank": 11,
+      "p_top5": 0.0
+    },
+    {
+      "id": "I5",
+      "name": "Capacidad de limpieza",
+      "type": "interna",
+      "unit": "unid./paso",
+      "range": "1 u/paso × 3 unidades",
+      "scores": [
+        4.0,
+        5.0,
+        1.25,
+        3.0,
+        1.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 3.115628836473536,
+      "rank": 12,
+      "p_top5": 0.0
+    },
+    {
+      "id": "I6",
+      "name": "Capacidad de extinción",
+      "type": "interna",
+      "unit": "agua (unid.)",
+      "range": "15 u; p=0.85",
+      "scores": [
+        4.0,
+        4.0,
+        1.75,
+        3.0,
+        1.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 3.1022943107459326,
+      "rank": 13,
+      "p_top5": 0.0
+    },
+    {
+      "id": "E6",
+      "name": "Deterioro de infraestructura",
+      "type": "externa",
+      "unit": "multiplicador",
+      "range": "×1.3 de deterioro por réplica",
+      "scores": [
+        4.0,
+        2.0,
+        2.0,
+        2.0,
+        1.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 2.7042549576041055,
+      "rank": 14,
+      "p_top5": 0.0
+    },
+    {
+      "id": "E8",
+      "name": "Interferencia de comunicaciones",
+      "type": "externa",
+      "unit": "p(pérdida)",
+      "range": "0.05 → 0.30 tras réplica",
+      "scores": [
+        3.0,
+        3.0,
+        1.75,
+        3.0,
+        2.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 2.6653961700880133,
+      "rank": 15,
+      "p_top5": 0.0
+    },
+    {
+      "id": "E4",
+      "name": "Visibilidad reducida",
+      "type": "externa",
+      "unit": "radio/ruido",
+      "range": "r: 3→2; ε+0.10 por 8 pasos",
+      "scores": [
+        3.0,
+        3.0,
+        1.75,
+        2.03,
+        2.0
+      ],
+      "c4_source": "medido",
+      "measured_delta_pp": 9.0,
+      "priority": 2.4592477577231957,
+      "rank": 16,
+      "p_top5": 0.0
+    },
+    {
+      "id": "I3",
+      "name": "Combustible disponible",
+      "type": "interna",
+      "unit": "unidades",
+      "range": "160; −1/mov, −0.5/acción",
+      "scores": [
+        3.0,
+        4.0,
+        1.5,
+        2.0,
+        1.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 2.450232666385522,
+      "rank": 17,
+      "p_top5": 0.0
+    },
+    {
+      "id": "I4",
+      "name": "Estado operativo del agente",
+      "type": "interna",
+      "unit": "{ok,dañado,varado}",
+      "range": "5 pasos de reparación",
+      "scores": [
+        3.0,
+        2.0,
+        1.0,
+        2.0,
+        1.0
+      ],
+      "c4_source": "experto",
+      "measured_delta_pp": NaN,
+      "priority": 2.1052462134846412,
+      "rank": 18,
+      "p_top5": 0.0
+    }
+  ],
+  "influence_raw": {
+    "E1": 9.5,
+    "E2": 2.0,
+    "E3": 7.5,
+    "E4": 3.0,
+    "E5": 3.0,
+    "E6": 3.5,
+    "E7": 3.0,
+    "E8": 3.0,
+    "I1": 2.0,
+    "I2": 2.0,
+    "I3": 2.5,
+    "I4": 1.5,
+    "I5": 2.0,
+    "I6": 3.0,
+    "I7": 3.0,
+    "I8": 1.5,
+    "I9": 2.5,
+    "I10": 2.5
+  },
+  "mc_spearman_mean": 0.9817787409700722,
+  "mc_spearman_p05": 0.9628482972136224,
+  "scenario_top6": {
+    "alta_sismicidad": [
+      "E1",
+      "I2",
+      "E5",
+      "I1",
+      "E3",
+      "E7"
+    ],
+    "comms_degradadas": [
+      "E1",
+      "I2",
+      "E5",
+      "I1",
+      "E3",
+      "I9"
+    ]
+  },
+  "edges": [
+    [
+      "E1",
+      "E2",
+      "+"
+    ],
+    [
+      "E1",
+      "E3",
+      "+"
+    ],
+    [
+      "E1",
+      "E4",
+      "+"
+    ],
+    [
+      "E1",
+      "E6",
+      "+"
+    ],
+    [
+      "E1",
+      "E8",
+      "+"
+    ],
+    [
+      "E1",
+      "I4",
+      "−"
+    ],
+    [
+      "E2",
+      "E7",
+      "−"
+    ],
+    [
+      "E6",
+      "E2",
+      "+"
+    ],
+    [
+      "E6",
+      "O",
+      "−"
+    ],
+    [
+      "E3",
+      "O",
+      "−"
+    ],
+    [
+      "E3",
+      "E4",
+      "+"
+    ],
+    [
+      "E3",
+      "I6",
+      "−"
+    ],
+    [
+      "E3",
+      "E7",
+      "−"
+    ],
+    [
+      "E4",
+      "I7",
+      "−"
+    ],
+    [
+      "E4",
+      "I9",
+      "+"
+    ],
+    [
+      "E5",
+      "I9",
+      "+"
+    ],
+    [
+      "E5",
+      "I2",
+      "+"
+    ],
+    [
+      "E7",
+      "I2",
+      "−"
+    ],
+    [
+      "E7",
+      "I3",
+      "+"
+    ],
+    [
+      "E8",
+      "I8",
+      "−"
+    ],
+    [
+      "E8",
+      "I7",
+      "−"
+    ],
+    [
+      "I1",
+      "O",
+      "+"
+    ],
+    [
+      "I2",
+      "O",
+      "−"
+    ],
+    [
+      "I3",
+      "I4",
+      "+"
+    ],
+    [
+      "I3",
+      "I2",
+      "−"
+    ],
+    [
+      "I4",
+      "I2",
+      "−"
+    ],
+    [
+      "I5",
+      "E7",
+      "+"
+    ],
+    [
+      "I6",
+      "E3",
+      "−"
+    ],
+    [
+      "I7",
+      "I9",
+      "−"
+    ],
+    [
+      "I7",
+      "I2",
+      "−"
+    ],
+    [
+      "I8",
+      "I2",
+      "−"
+    ],
+    [
+      "I9",
+      "I8",
+      "−"
+    ],
+    [
+      "I9",
+      "I2",
+      "+"
+    ],
+    [
+      "I10",
+      "I2",
+      "−"
+    ],
+    [
+      "I10",
+      "I8",
+      "+"
+    ]
+  ]
+}

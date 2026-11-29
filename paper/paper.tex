@@ -1,0 +1,238 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\DeclareUnicodeCharacter{03B3}{\ensuremath{\gamma}}
+\DeclareUnicodeCharacter{03B5}{\ensuremath{\varepsilon}}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{2248}{\ensuremath{\approx}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+\usepackage[top=0.75in,bottom=1in,left=0.625in,right=0.625in,columnsep=0.25in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,multirow,array}
+\usepackage[font=footnotesize,labelsep=period]{caption}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+% ---- estilo IEEE (aproximación con article: IEEEtran.cls no está disponible en el entorno) ----
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}{\centering\normalsize\scshape}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.1ex plus .3ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .2ex}{0.3ex}
+\renewcommand{\thetable}{\Roman{table}}
+\renewcommand{\tablename}{TABLA}
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\refname}{Referencias}
+\captionsetup[table]{labelsep=newline,justification=centering,textfont=sc}
+\setlength{\textfloatsep}{8pt plus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\setlength{\intextsep}{6pt plus 2pt}
+\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
+\sloppy\emergencystretch=1em
+\pagestyle{plain}
+
+\begin{document}
+\title{\vspace{-1.2em}\LARGE Sistema Multiagente Híbrido para Rescate y Respuesta ante Desastres Urbanos bajo Observabilidad Parcial: Creencias Bayesianas Factorizadas, Value Iteration y Contract-Net}
+\author{Equipo del Trabajo Final --- Topics in Computer Science\\ Facultad de Ingeniería}
+\date{}
+\maketitle
+
+\begin{abstract}
+\textbf{\textit{Resumen}---Tras un sismo urbano, brigadas heterogéneas deben despejar vías, extinguir incendios y rescatar civiles bajo réplicas impredecibles, información parcial y comunicaciones con pérdidas. Formalizamos el problema como un Dec-POMDP y, dado que su solución exacta es NEXP-completa, proponemos una aproximación explícita: (i) creencia bayesiana factorizada por celda, (ii) un MDP local de navegación por agente resuelto con Value Iteration ($\epsilon$-óptimo), (iii) asignación descentralizada mediante Contract-Net con coordinadores de sector y (iv) agentes híbridos estilo InteRRaP con capa reactiva. El sistema se implementó en Python (simulador estocástico, cuatro roles de agentes, visualización en tiempo real y 31 pruebas automáticas). En 30 episodios pareados la arquitectura híbrida rescató $12.97\pm1.06$ civiles frente a $4.83\pm0.89$ del agente reactivo y $11.37\pm1.23$ de la ablación sin coordinación, alcanzando el 85\,\% del desempeño de una referencia MDP con observabilidad total. El análisis de sensibilidad cuantifica el efecto de $\gamma$, del ruido perceptual y de la frecuencia de réplicas.}
+\end{abstract}
+
+\noindent\textbf{\textit{Palabras clave}---}\textit{sistemas multiagente, Dec-POMDP, POMDP, Value Iteration, Contract-Net, RoboCup Rescue, arquitecturas híbridas.}
+
+\section{Introducción y alcance}
+RoboCup Rescue propuso la respuesta a desastres urbanos como banco de pruebas para sistemas multiagente por su escala, heterogeneidad y hostilidad del entorno \cite{kitano2001}. El problema reúne \emph{decisiones secuenciales} bajo incertidumbre, \emph{observabilidad parcial}, \emph{coordinación distribuida} y restricciones de tiempo real; su versión descentralizada óptima es NEXP-completa aun con dos agentes \cite{bernstein2002}, y el POMDP de horizonte finito de un solo agente es PSPACE-completo \cite{papadimitriou1987}. Por ello las soluciones prácticas combinan aproximaciones en línea \cite{paquet2005aamas,paquet2006} y asignación descentralizada de tareas \cite{ramchurn2010,gerkey2004}.
+
+\textbf{Problema computacional.} Dada una ciudad discretizada (grilla $25{\times}25$, manzanas $3{\times}3$, 2 hospitales, 3 depósitos), $N_c{=}20$ civiles atrapados con salud decreciente, $15\%$ de calles bloqueadas, 3 focos iniciales y réplicas Bernoulli($\lambda$), hallar políticas descentralizadas para 10 agentes de campo y 4 coordinadores que maximicen la recompensa de equipo (vidas salvadas) en $T{=}250$ pasos. \textbf{Objetivo general:} diseñar, formalizar, implementar y evaluar un SMA abierto y descentralizado para este problema. \textbf{Objetivos específicos:} (1) analizar y priorizar variables; (2) comparar tres arquitecturas; (3) formalizar el modelo Dec-POMDP y su aproximación; (4) implementarla en Python; (5) evaluarla cuantitativamente frente a líneas base y bajo variación de parámetros.
+
+\textbf{Alcance y supuestos.} Simulación discreta y sincrónica; sensores locales ruidosos (radio 3, error $\varepsilon$); mensajes con retardo de un paso y pérdida de 5\% (30\% tras una réplica); ambulancias de capacidad 1; los coordinadores no observan el entorno. \textbf{Fuera de alcance:} tráfico civil, mapas reales GIS y JADE (opcional; los actos FIPA se emulan en Python). \textbf{Necesidades técnicas:} latencia de decisión $\ll$ 1 paso (medida: 1.49~ms por agente), tolerancia a fallos (sin nodo central; temporizadores y reasignación), escalabilidad (costo por agente independiente del número de agentes salvo mensajería). \textbf{Necesidades operativas:} priorizar víctimas por supervivencia, mantener rutas críticas abiertas y contener el fuego.
+
+\section{Análisis de variables: causa-efecto y priorización}
+Se identificaron 8 variables externas (E1 réplicas, E2 bloqueo dinámico, E3 propagación del fuego, E4 visibilidad, E5 ubicación de civiles, E6 deterioro de infraestructura, E7 transitabilidad, E8 interferencia de comunicaciones) y 10 internas (I1 capacidad de transporte, I2 tiempo de respuesta, I3 combustible, I4 estado operativo, I5 capacidad de limpieza, I6 capacidad de extinción, I7 conocimiento del mapa, I8 estado de tareas, I9 entropía de creencia $H(b)$, I10 factor $\gamma$). Su definición, tipo, unidad, rango y efecto están en el repositorio (\texttt{run\_priority.py}). La Fig.~\ref{fig:causal} muestra las 35 relaciones causa-efecto: por ejemplo, E1$\rightarrow$E2$\rightarrow$E7$\rightarrow$I2$\rightarrow$O (una réplica bloquea calles, reduce la transitabilidad, aumenta el tiempo de respuesta y disminuye la supervivencia) y E4$\rightarrow$I9$\rightarrow$I8$\rightarrow$I2 (el polvo eleva la entropía y degrada la asignación).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../results/figures/causal_diagram.png}
+\caption{Diagrama causa-efecto entre variables externas e internas y la supervivencia (O). Rojo: relación positiva; azul discontinuo: negativa.}
+\label{fig:causal}
+\end{figure}
+
+\textbf{Priorización.} Cinco criterios: C1 impacto en la supervivencia, C2 frecuencia, C3 influencia (grado de salida a 1 y 2 saltos en el grafo causal, calculado), C4 sensibilidad del sistema y C5 impacto computacional. Los pesos se obtuvieron por AHP (matriz de Saaty $5{\times}5$): $w{=}(0.387,\,0.119,\,0.212,\,0.212,\,0.069)$ con razón de consistencia CR$=$0.004$<0.10$. C4 se \emph{midió} con los experimentos de sensibilidad ($|\Delta|$ de supervivencia entre extremos) para E1, E4, I1, I7, I9 e I10, y es juicio experto para las demás. La Tabla~\ref{tab:prio} muestra el top-10. Un Monte Carlo de 5000 perturbaciones de pesos (Dirichlet centrado en AHP) da correlación de Spearman media 0.98 con el orden base; E1, I2, E5 e I1 permanecen en el top-5 en $\ge$94\,\% de los casos y E3 en el 89\,\%. Al intensificar escenarios externos (alta sismicidad; comunicaciones degradadas) el top-5 se mantiene y entran al sexto lugar E7 e I9, respectivamente. Conclusión: el problema está dominado por la \emph{sismicidad, la localización de víctimas y el tiempo de respuesta}, lo que justifica priorizar en el diseño la replanificación reactiva, la exploración informada y la asignación por supervivencia.
+
+\begin{table}[t]
+\caption{Matriz de priorización (top-10; $\dagger$: C4 medido)}
+\label{tab:prio}
+\centering\scriptsize\setlength{\tabcolsep}{2.6pt}
+\input{tables/tab_priority.tex}
+\end{table}
+
+\section{Evaluación de alternativas de solución}
+Se compararon: \textbf{A} reactiva (reglas, navegación voraz Manhattan, sin creencias ni comunicación); \textbf{B} MDP con observabilidad total (estado verdadero, asignación centralizada, VI); \textbf{C} híbrida POMDP/Dec-POMDP aproximada (creencia bayesiana, VI local, Contract-Net, capa reactiva). La Tabla~\ref{tab:alt} pondera ocho criterios. B obtiene la mejor calidad \emph{si} existiera información global, pero ésta no es realizable (sensores locales, comunicación con pérdidas) y concentra un punto único de falla; A es barata pero ciega a la incertidumbre. \textbf{Se selecciona C} (3.90): es la única que modela la observabilidad parcial, conserva la descentralización y es implementable en tiempo real. B se conserva sólo como \emph{oráculo} de referencia experimental. Importante: C \emph{no} resuelve el Dec-POMDP exacto, sino la aproximación de la Sección~IV.
+
+\begin{table}[t]
+\caption{Evaluación ponderada de alternativas (escala 1--5)}
+\label{tab:alt}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+Criterio (peso) & A & B & C & Justificación breve\\
+\midrule
+Complejidad comput. (0.15) & 5 & 3 & 3 & VI local polinomial\\
+Calidad/optimalidad (0.20) & 1 & 5 & 4 & B óptimo local con info total\\
+Robustez a incertidumbre (0.20) & 2 & 1 & 4 & sólo C modela $b_t$\\
+Escalabilidad (0.10) & 5 & 2 & 4 & B centralizado\\
+Adaptación (0.10) & 2 & 3 & 5 & replanificación + reacción\\
+Tolerancia a fallos (0.10) & 4 & 1 & 4 & B: punto único de falla\\
+Costo de comunicación (0.05) & 5 & 1 & 3 & B requiere estado global\\
+Viabilidad en Python (0.10) & 5 & 4 & 4 & NumPy vectorizado\\
+\midrule
+\textbf{Puntaje ponderado} & 3.20 & 2.70 & \textbf{3.90} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formalización matemática}
+\subsection{Modelo Dec-POMDP}
+El problema completo es $\mathcal M=\langle I,S,\{A_i\},T,R,\{\Omega_i\},O,\gamma\rangle$ \cite{bernstein2002,oliehoek2016}. $I$: 3 unidades de remoción, 4 ambulancias, 3 brigadas (más 4 coordinadores sin acciones físicas). $S$: $s=(\mathbf u,\mathbf f,\mathbf q,\{c_j\},\{\xi_i\},\mathbf d,\kappa)$ con escombros $u_c\in\mathbb N$ por calle, intensidad $f_c\in\{0..3\}$ y combustible $q_c$ por edificio, civiles $c_j=(\text{pos},h_j,\delta_j,\beta_j,\text{estado})$, agentes $\xi_i=(p_i,\phi_i,w_i,\ell_i,\tau_i)$ (posición, combustible, agua, carga, tarea), zonas de peligro $\mathbf d$ y temporizadores $\kappa$ de polvo/interferencia. $A_i$: $\{N,S,O,E,\text{quedarse},\text{reabastecer}\}$ más \emph{limpiar}$(c)$ (remoción), \emph{excavar/cargar}$(c)$ y \emph{descargar} (ambulancia), \emph{extinguir}$(c)$ con alcance 2 (brigada) y actos comunicativos. $T$ es el producto de: movimiento con deslizamiento $0.05$ e imposible sobre escombros; fuego que crece con $p_g{=}0.08$, se propaga con $p_s f_c$ ($p_s{=}0.02$) y consume $f_c$ de combustible; salud $h_{t+1}{=}h_t-\delta\mu_c-1.5f_c$; y réplicas Bernoulli($\lambda$) de radio $3$--$5$ que añaden escombros ($p{=}0.3$), igniciones, deterioro ($\mu_c{\times}1.3$), polvo e interferencia por 8 pasos. $\Omega_i$: para cada celda a distancia $\le 3$ (2 con polvo) $o^{blk},o^{civ},o^{fire}\in\{0,1\}$, salud $h+\mathcal N(0,5)$ e intensidad. $O$: $P(o^{blk}{=}1|x)=1-\varepsilon$ si $x{=}1$ y $\varepsilon$ si $x{=}0$; para civiles $1-\varepsilon$ / $\varepsilon/3$; para fuego $1-\varepsilon/2$ / $\varepsilon/6$ ($\varepsilon$ se reduce a la mitad en celdas adyacentes). La recompensa de equipo, en ``equivalentes-vida'' para mantener una escala consistente, es
+\begin{equation}
+R_t=100N^{\text{resc}}_t-100N^{\text{muer}}_t+10N^{\text{ext}}_t-5N^{\text{quem}}_t+N^{\text{desp}}_t-0.05F_t,
+\end{equation}
+donde los términos de fuego y vías son menores que una vida porque sólo son instrumentales.
+
+\subsection{Creencia factorizada y actualización bayesiana}
+El espacio de creencias exacto ($2^{3N}$ estados por celda binaria) es intratable; se adopta la factorización $b_t(s)\approx\prod_c\prod_{X}b^X_t(c)$, $X\in\{blk,civ,fire\}$, exacta bajo independencia condicional entre celdas. Cada factor aplica la regla del POMDP \cite{kaelbling1998}:
+\begin{equation}
+b^X_{t+1}(x')=\eta\,O(o_{t+1}\,|\,x')\textstyle\sum_{x\in\{0,1\}}T(x'|x)\,b^X_t(x),
+\end{equation}
+con predicción $b^{blk-}=b+(1-b)h_{blk}$ ($h_{blk}=\lambda p_{blk}\pi\bar r^2/N$), $b^{fire-}=b+(1-b)\min(0.5,2p_s\sum_{n\in\mathcal N(c)}b^{fire}_n\hat f_n/3)$ y civiles estáticos. Priors: $b^{blk}_0{=}0.15$, $b^{civ}_0{=}N_c/|\text{bordes}|$. Las observaciones recibidas de otros agentes se fusionan con la misma regla (deduplicadas por lote). La incertidumbre se mide con $H(b)=\sum_c\sum_X\mathcal H(b^X(c))$ bits.
+
+\subsection{MDP local y Value Iteration}
+Cada agente resuelve un MDP de navegación $\langle S_i,A_i,T_i,R_i,\gamma\rangle$ hacia su objetivo actual: $S_i$ son celdas transitables; $T_i(n|s,a)=p(n)=(1-0.05)(1-b^{blk}(n))$ y con $1-p(n)$ permanece en $s$; $r(s,a)=-1-5\,h(n)p(n)$ ($h$: riesgo de fuego/réplica) y $V(g)=100$ absorbente. Value Iteration \cite{puterman1994}:
+\begin{equation}
+V_{k+1}(s)=\max_a\big[r(s,a)+\gamma\textstyle\sum_{s'}T_i(s'|s,a)V_k(s')\big],
+\end{equation}
+con $V_0=-1/(1-\gamma)$ y parada $\|V_{k+1}-V_k\|_\infty<\epsilon(1-\gamma)/2\gamma$, $\epsilon{=}0.5$, lo que garantiza una política voraz $\epsilon$-óptima \emph{para el MDP local}. Se implementó también Policy Iteration; sobre 20 problemas ambos producen la misma política (acuerdo 1.00, $\max|V_{VI}-V_{PI}|=$$7.4{\times}10^{-6}$). La asignación usa ofertas $\text{bid}=\gamma^{\hat\eta}U(\text{tarea})$, con $\hat\eta$ la distancia BFS sobre la creencia y $U$ de rescate $=50\,b^{civ}P_s(1+(100-\hat h)/100)+5$, $P_s=\sigma\big((\hat h/\hat\delta-\hat\eta-2-1.2d_{hosp})/10\big)$, que prioriza gravedad y tiempo de supervivencia.
+
+\textbf{Efecto de $\gamma$.} $\gamma$ fija el horizonte efectivo $\approx1/(1-\gamma)$ del VI y el descuento por distancia de las ofertas. La Tabla~\ref{tab:vi} (mapas iniciales de 10 semillas) muestra que con $\gamma{=}0.5$ el VI converge en $\sim$9 iteraciones pero sólo el 53\,\% de las celdas alcanzables recibe gradiente de valor: el agente queda ``miope'' más allá de $\sim$8 pasos.
+
+\begin{table}[t]
+\caption{Convergencia de Value Iteration según $\gamma$}
+\label{tab:vi}
+\centering\scriptsize
+\input{tables/tab_vi.tex}
+\end{table}
+
+\section{Ingeniería multiagente (AEIO / VOWELS)}
+Siguiendo la descomposición Agentes--Entorno--Interacciones--Organización \cite{demazeau1995}:
+\textbf{A.} Agentes híbridos estilo InteRRaP \cite{fischer1995} (Fig.~\ref{fig:arch}): capa reactiva con reglas R1 (evacuar zona de réplica si el objetivo no está en ella), R2 (alejarse de fuego intensidad 3), R3 (vía bloqueada encontrada: solicitar despeje o despejar) y R4 (congestión persistente: maniobra lateral); capa cooperativa (Contract-Net); capa deliberativa (selección por $\gamma^{\hat\eta}U$ y VI). Arbitraje por subsunción: una regla activada reemplaza la acción deliberativa de ese paso. Si no existe ruta creída, un plan ``optimista'' a través de escombros identifica el primer tramo bloqueado y se solicita su despeje. Agentes inactivos exploran maximizando la entropía local descontada.
+\textbf{E.} Grilla urbana accesible parcialmente, estocástica, dinámica y discreta (Sec.~IV-A).
+\textbf{I.} Performativas FIPA-ACL (\emph{inform, request, cfp, propose, refuse, accept/reject-proposal, agree, inform-done, failure, cancel}) sobre un bus asíncrono con pérdidas. Protocolo Contract-Net \cite{smith1980}: CFP $\rightarrow$ ofertas $\rightarrow$ selección argmax $\rightarrow$ ACCEPT/REJECT $\rightarrow$ AGREE $\rightarrow$ ejecución $\rightarrow$ DONE/FAILURE, con temporizadores (4 pasos para \emph{agree}, 60 para ejecución), reasignación y exclusión temporal tras fallo. Se añadió \emph{propuesta no solicitada}: el agente oferta por objetivos que su propia creencia detecta y avanza con compromiso tentativo; el coordinador adjudica sólo si la tarea está libre, evitando duplicados sin latencia de subasta.
+\textbf{O.} Cuatro sectores con un coordinador cada uno; normas: cada coordinador crea y adjudica sólo tareas de su sector; ronda 0 de CFP a agentes disponibles del sector y rondas $\ge1$ a todo el rol (escalamiento inter-sector); solicitudes de otro sector se reenvían; los coordinadores federan el registro de agentes (DF) y retransmiten observaciones. Ningún coordinador accede al estado verdadero.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=2mm,
+  box/.style={draw, rounded corners=1pt, minimum width=2.9cm, minimum height=4.2mm, align=center},
+  lay/.style={draw, fill=#1, minimum width=2.7cm, minimum height=4mm, align=center}]
+\node[lay=red!12] (r) {Capa reactiva R1--R4};
+\node[lay=violet!12, below=0.6mm of r] (c) {Capa cooperativa (CNP)};
+\node[lay=blue!12, below=0.6mm of c] (d) {Capa deliberativa: $b_t$, $\gamma^{\eta}U$, VI};
+\node[draw, dashed, fit=(r)(c)(d), inner sep=1.2mm, label={[font=\scriptsize]above:Agente de campo}] (ag) {};
+\node[box, right=13mm of c, fill=yellow!15, minimum width=2.4cm] (co) {Coordinador $C_k$\\ creencia $b^k_t$, DF,\\ manager CNP};
+\node[box, below=7mm of d, minimum width=6.8cm, fill=gray!12] (env) {Entorno estocástico: escombros, fuego, civiles, réplicas, polvo};
+\node[box, above=4mm of co, fill=yellow!15] (peer) {Coordinadores pares $C_{j\neq k}$};
+\draw[-{Latex}] (env.north -| d.south) ++(-0.9,0) -- ++(0,0.75) node[midway,left]{$o_t$ (ruido $\varepsilon$)};
+\draw[-{Latex}] (d.south) ++(0.6,0) -- ++(0,-0.73) node[midway,right]{$a_t$};
+\draw[{Latex}-{Latex}] (c.east) -- (co.west) node[midway,above,font=\tiny]{FIPA-ACL};
+\draw[{Latex}-{Latex}] (co.north) -- (peer.south) node[midway,right]{lotes $o$, registro};
+\end{tikzpicture}
+\caption{Arquitectura híbrida del agente y organización por sectores.}
+\label{fig:arch}
+\end{figure}
+
+\section{Arquitectura e implementación}
+El sistema (Python 3, NumPy, SciPy, Matplotlib, NetworkX, Pytest; sin dependencias pesadas) se organiza en \texttt{environment/} (mapa, dinámica, motor), \texttt{agents/} (clase base híbrida y cuatro roles), \texttt{algorithms/} (VI/PI vectorizados, creencia, BFS y utilidades), \texttt{communication/} (mensajes FIPA, Contract-Net), \texttt{visualization/} (tablero en tiempo real y modo consola) y \texttt{metrics/}. El ciclo por paso es: dinámica exógena $\rightarrow$ entrega de mensajes $\rightarrow$ percepción y Bayes $\rightarrow$ coordinación $\rightarrow$ decisión (capas) $\rightarrow$ ejecución. Se usan seis generadores aleatorios independientes derivados de una semilla, de modo que estado inicial y réplicas son idénticos entre políticas (números aleatorios comunes). 31 pruebas automáticas verifican inicialización, acciones, propagación del fuego, bloqueos por réplica, Bayes en forma cerrada, convergencia VI$\equiv$PI, CNP (adjudicación única), gestión de recursos y episodios completos. La demo (semilla 7, réplica programada en $t{=}30$ en el centro) muestra bloqueo de rutas asignadas, replanificación, solicitudes de despeje y renegociación (Fig.~\ref{fig:demo}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../demo/demo_t031.png}
+\caption{Tablero en tiempo real ($t{=}31$, tras la réplica): rutas planificadas por VI, objetivos (línea discontinua), zona de peligro (amarillo), KPIs y estado por agente.}
+\label{fig:demo}
+\end{figure}
+
+\section{Diseño experimental}
+Se compararon cuatro políticas en \textbf{30 semillas pareadas} (mismo estado inicial y réplicas): A reactiva, C sin coordinación (ablación: creencias+VI sin comunicación), C híbrida (propuesta) y B oráculo MDP. La política B usa el \emph{estado verdadero}; no es implementable y sirve como cota de referencia (no es óptima global: su asignación es voraz). Todas comparten mapa, recursos, capa reactiva y horizonte $T{=}250$; ninguna recibe ventajas de parámetros. Sensibilidad (20 semillas por nivel): $\gamma\in\{0.5,0.9,0.95,0.99\}$, $\varepsilon\in\{0,0.1,0.2,0.3\}$, $\lambda\in\{0,0.02,0.05\}$ y tamaño de equipo (2,2,2)/(3,4,3)/(4,6,4). Se reportan media $\pm$ semiamplitud del IC95\% ($t$ de Student) y pruebas pareadas ($t$ y Wilcoxon). Las métricas (rescatados, supervivencia, tiempos de rescate y respuesta, focos extinguidos, celdas quemadas, vías despejadas, misiones, combustible, conflictos, recompensa, latencia) se definen en \texttt{docs/mathematical\_model.md}.
+
+\section{Resultados experimentales}
+\textbf{Comparación principal} (Tabla~\ref{tab:base}, Fig.~\ref{fig:res}). La política híbrida C rescató $12.97\pm1.06$ civiles (supervivencia 64.8\,\%), frente a 4.83 de A, 11.37 de la ablación sin coordinación y 15.20 del oráculo B. Las diferencias C$-$A ($+8.13$) y C$-$C\textsubscript{nc} ($+1.60$, $d_z{=}0.60$) son significativas (Tabla~\ref{tab:tests}); C alcanza el 85\,\% de los rescates y el 51\,\% de la recompensa de B. C reduce el tiempo de respuesta respecto de la ablación ($61.4$ vs $69.6$ pasos, $p{=}0.003$) y el combustible ($1703$ vs $1856$). En contrapartida, C despeja menos vías que la ablación ($48.5$ vs $66.0$, $p{<}0.001$), completa menos misiones totales y no reduce el área quemada respecto de A ni de C\textsubscript{nc} (diferencias no significativas), mientras B quema 21 celdas menos. C tiene la mayor latencia (1.49\,ms por agente-paso, muy por debajo del paso de simulación) y envía $\sim$16\,000 mensajes por episodio. El tiempo de respuesta de A es menor sólo por sesgo de selección: promedia sobre los pocos civiles cercanos que llega a contactar.
+
+\textbf{Sensibilidad} (Tabla~\ref{tab:sens}). (a) $\gamma{=}0.5$ reduce los rescates a 8.60 (B: 9.45); $\gamma\in\{0.9,0.95,0.99\}$ no difieren entre sí dentro del IC95\,\% (12.7--13.6), pero el costo del VI crece de 44 a 79 iteraciones (1.78$\rightarrow$3.15\,ms). (b) Al pasar de $\varepsilon{=}0$ a $0.3$, C pierde 14\,\% de sus rescates (13.10$\rightarrow$11.30), C\textsubscript{nc} 19\,\% y A 48\,\%; la entropía media de C sube de 57 a 92 bits, mientras que la de C\textsubscript{nc} se mantiene entre 271 y 316 bits (la comunicación reduce la incertidumbre $\sim$4 veces; Fig.~\ref{fig:entropy}). (c) Con $\lambda$ de 0 a 0.05, C cae de 14.65 a 10.75 rescates y las celdas quemadas pasan de 15 a 93; B cae menos (16.25$\rightarrow$13.65). (d) La ventaja de C sobre C\textsubscript{nc} crece con el tamaño del equipo: $+0.67$, $+1.74$ y $+2.67$ rescates para equipos de 6, 10 y 14 agentes.
+
+\begin{table}[t]
+\caption{Comparación de políticas (30 semillas; media $\pm$ IC95\%)}
+\label{tab:base}
+\centering\scriptsize\setlength{\tabcolsep}{1.6pt}
+\input{tables/tab_baselines.tex}
+\end{table}
+
+\begin{table}[t]
+\caption{Pruebas pareadas (C = híbrida; $\bar d$ = C $-$ otra)}
+\label{tab:tests}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\input{tables/tab_tests.tex}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../results/figures/fig_baselines.png}\\[-1mm]
+\includegraphics[width=\textwidth]{../results/figures/fig_sensitivity.png}
+\caption{Arriba: métricas por política (A reactiva, C-nc sin coordinación, C híbrida, B oráculo; barras = IC95\%). Abajo: sensibilidad a $\gamma$ (rescatados y costo de VI), ruido perceptual y tasa de réplicas.}
+\label{fig:res}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{../results/figures/fig_entropy.png}
+\caption{Entropía media de creencia $H(b)$ de C según el ruido $\varepsilon$.}
+\label{fig:entropy}
+\end{figure}
+
+\begin{table}[t]
+\caption{Análisis de sensibilidad (medias, 20 semillas; equipo: 15)}
+\label{tab:sens}
+\centering\scriptsize\setlength{\tabcolsep}{1.5pt}
+\input{tables/tab_sensitivity.tex}
+\end{table}
+
+\section{Discusión crítica}
+\textbf{Arquitectura híbrida.} La capa deliberativa (creencia + VI) explica el mayor salto: pasar de A a C\textsubscript{nc} añade $+6.5$ rescates, porque el agente reactivo se queda atascado ante escombros y no prioriza. La coordinación añade $+1.6$ y su beneficio crece con la escala, lo que coincide con lo reportado para la asignación descentralizada en RoboCup Rescue \cite{ramchurn2010}. \textbf{Observabilidad parcial.} La brecha C--B (2.2 rescates, 21 celdas quemadas) es el costo de no conocer el estado: detectar focos y civiles exige explorar. Que las réplicas afecten más a C que a B se explica porque cada réplica degrada a la vez la creencia (polvo) y la comunicación (30\,\% de pérdida). \textbf{Coordinación descentralizada.} Compartir observaciones reduce la entropía mucho más que mejorar el sensor: C con $\varepsilon{=}0.3$ (92 bits) tiene menos incertidumbre que C\textsubscript{nc} con $\varepsilon{=}0$ (271 bits). Esto confirma la relación causal E8/I8$\rightarrow$I9$\rightarrow$I2 del análisis de variables. \textbf{Compromisos.} C trasladó esfuerzo de remoción hacia los tramos solicitados por ambulancias, lo que se traduce en menos despejes y más vidas: la función de recompensa privilegia lo segundo, y la priorización de la Sección~II también. El costo computacional es aceptable (ms por decisión). \textbf{Sobre $\gamma$.} El rango útil empieza en $\gamma\approx0.9$: un horizonte efectivo de 10 pasos más el descuento de ofertas basta en una grilla de diámetro $\sim$50 con víctimas urgentes; subir a 0.99 sólo añade cómputo, lo que coincide con la Tabla~\ref{tab:vi}. \textbf{Limitaciones.} No se resuelve el Dec-POMDP exacto y la $\epsilon$-optimalidad es sólo local; la creencia ignora correlaciones espaciales; B es voraz y por tanto no es una cota óptima; los episodios de B terminan antes y por eso viven menos réplicas; el mapa es sintético; las utilidades se calibraron a mano; los resultados dependen de los parámetros de la Sección~IV-A. \textbf{Trabajo futuro:} búsqueda en línea en el espacio de creencias \cite{paquet2005aamas}, coaliciones espacio-temporales \cite{ramchurn2010}, aprendizaje de utilidades y JADE/FIPA real.
+
+\section{Conclusiones propias}
+(1) Bajo observabilidad parcial, planificar sobre una creencia bayesiana es el factor más influyente: casi triplica los rescates del agente reactivo (12.97 vs 4.83), y este último además se degrada 48\,\% con ruido, frente a 14\,\% de C. (2) La coordinación descentralizada con Contract-Net y coordinadores no omniscientes aporta una mejora pequeña pero significativa (+1.6 rescates, $-8$ pasos de respuesta). Su principal mecanismo es informativo (entropía $\sim$4 veces menor) y su beneficio crece con el tamaño del equipo. (3) La aproximación adoptada recupera el 85\,\% de los rescates de una referencia con información total a una fracción del costo de resolver el Dec-POMDP, que es NEXP-completo: es un compromiso razonable entre optimalidad y tratabilidad. (4) $\gamma$ es un parámetro de diseño crítico pero saturable: valores $\le0.5$ vuelven miopes a los agentes ($-32$ a $-37\,\%$ de rescates) y $\gamma>0.9$ sólo encarece el VI. (5) Las réplicas son la variable externa de mayor prioridad, tanto en el análisis AHP como en los experimentos ($-27\,\%$ de rescates de $\lambda{=}0$ a 0.05). (6) El punto débil del sistema es la contención del fuego bajo información parcial; un rol de vigilancia o una mayor prioridad de la extinción temprana es la mejora más prometedora.
+
+\begin{thebibliography}{99}\footnotesize
+\setlength{\itemsep}{0pt}
+\bibitem{kitano2001} H. Kitano and S. Tadokoro, ``RoboCup Rescue: A grand challenge for multiagent and intelligent systems,'' \emph{AI Magazine}, vol. 22, no. 1, pp. 39--52, 2001.
+\bibitem{bernstein2002} D. S. Bernstein, R. Givan, N. Immerman, and S. Zilberstein, ``The complexity of decentralized control of Markov decision processes,'' \emph{Math. Oper. Res.}, vol. 27, no. 4, pp. 819--840, 2002, doi: 10.1287/moor.27.4.819.297.
+\bibitem{papadimitriou1987} C. H. Papadimitriou and J. N. Tsitsiklis, ``The complexity of Markov decision processes,'' \emph{Math. Oper. Res.}, vol. 12, no. 3, pp. 441--450, 1987, doi: 10.1287/moor.12.3.441.
+\bibitem{kaelbling1998} L. P. Kaelbling, M. L. Littman, and A. R. Cassandra, ``Planning and acting in partially observable stochastic domains,'' \emph{Artif. Intell.}, vol. 101, no. 1--2, pp. 99--134, 1998, doi: 10.1016/S0004-3702(98)00023-X.
+\bibitem{paquet2005aamas} S. Paquet, L. Tobin, and B. Chaib-draa, ``An online POMDP algorithm for complex multiagent environments,'' in \emph{Proc. 4th Int. Joint Conf. Autonomous Agents and Multiagent Systems (AAMAS)}, 2005, doi: 10.1145/1082473.1082620.
+\bibitem{paquet2006} S. Paquet, L. Tobin, and B. Chaib-draa, ``An online POMDP algorithm used by the PoliceForce agents in the RoboCupRescue simulation,'' in \emph{RoboCup 2005: Robot Soccer World Cup IX}, LNAI 4020. Berlin, Germany: Springer, 2006, pp. 196--207, doi: 10.1007/11780519\_18.
+\bibitem{ramchurn2010} S. D. Ramchurn, A. Farinelli, K. S. Macarthur, and N. R. Jennings, ``Decentralized coordination in RoboCup Rescue,'' \emph{The Computer Journal}, vol. 53, no. 9, pp. 1447--1461, 2010.
+\bibitem{smith1980} R. G. Smith, ``The contract net protocol: High-level communication and control in a distributed problem solver,'' \emph{IEEE Trans. Comput.}, vol. C-29, no. 12, pp. 1104--1113, Dec. 1980.
+\bibitem{fischer1995} K. Fischer, J. P. Müller, and M. Pischel, ``Unifying control in a layered agent architecture,'' in \emph{Proc. 1st Int. Conf. Multi-Agent Systems (ICMAS-95)}, San Francisco, CA, USA, 1995.
+\bibitem{gerkey2004} B. P. Gerkey and M. J. Matarić, ``A formal analysis and taxonomy of task allocation in multi-robot systems,'' \emph{Int. J. Robot. Res.}, vol. 23, no. 9, pp. 939--954, 2004, doi: 10.1177/0278364904045564.
+\bibitem{oliehoek2016} F. A. Oliehoek and C. Amato, \emph{A Concise Introduction to Decentralized POMDPs}. Cham, Switzerland: Springer, 2016, doi: 10.1007/978-3-319-28929-8.
+\bibitem{puterman1994} M. L. Puterman, \emph{Markov Decision Processes: Discrete Stochastic Dynamic Programming}. New York, NY, USA: Wiley, 1994.
+\bibitem{demazeau1995} Y. Demazeau, ``From interactions to collective behaviour in agent-based systems,'' in \emph{Proc. 1st European Conf. Cognitive Science}, Saint-Malo, France, 1995.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,126 @@
+
+===== run_baselines.py =====
+reactive  rescued=4.83±0.89 burned=54.7 R=-1022 lat=0.04ms
+nocoord   rescued=11.37±1.23 burned=49.9 R=310 lat=0.89ms
+hybrid    rescued=12.97±1.06 burned=51.0 R=588 lat=1.49ms
+oracle    rescued=15.20±0.72 burned=30.0 R=1161 lat=0.53ms
+{'a': 'hybrid', 'b': 'reactive', 'metric': 'rescued', 'mean_diff': 8.133333333333333, 't_p': 1.3042292382918305e-16, 'wilcoxon_p': 1.532212090484158e-06, 'cohen_dz': 3.101218781747559, 'n': 30}
+{'a': 'hybrid', 'b': 'reactive', 'metric': 'cells_burned', 'mean_diff': -3.6333333333333333, 't_p': 0.45793279725970903, 'wilcoxon_p': 0.5370401259154267, 'cohen_dz': -0.13735088787647173, 'n': 30}
+{'a': 'hybrid', 'b': 'reactive', 'metric': 'cumulative_reward', 'mean_diff': 1610.6699999999994, 't_p': 1.5148300078076727e-16, 'wilcoxon_p': 1.862645149230957e-09, 'cohen_dz': 3.0836995686088255, 'n': 30}
+{'a': 'hybrid', 'b': 'reactive', 'metric': 'mean_response_time', 'mean_diff': 13.877602743117446, 't_p': 0.005440607082423, 'wilcoxon_p': 0.007111456245183945, 'cohen_dz': 0.5485060212772127, 'n': 30}
+{'a': 'hybrid', 'b': 'reactive', 'metric': 'roads_cleared', 'mean_diff': 2.466666666666667, 't_p': 0.3028903777834726, 'wilcoxon_p': 0.3650810738063561, 'cohen_dz': 0.1915008576219736, 'n': 30}
+{'a': 'hybrid', 'b': 'nocoord', 'metric': 'rescued', 'mean_diff': 1.6, 't_p': 0.0024970587306905826, 'wilcoxon_p': 0.00267263790900449, 'cohen_dz': 0.6044454737266723, 'n': 30}
+{'a': 'hybrid', 'b': 'nocoord', 'metric': 'cells_burned', 'mean_diff': 1.1, 't_p': 0.8294617267882105, 'wilcoxon_p': 0.6433849436821737, 'cohen_dz': 0.03968151896768659, 'n': 30}
+{'a': 'hybrid', 'b': 'nocoord', 'metric': 'cumulative_reward', 'mean_diff': 278.47999999999973, 't_p': 0.007397930442851876, 'wilcoxon_p': 0.004338232800364494, 'cohen_dz': 0.525850262190448, 'n': 30}
+{'a': 'hybrid', 'b': 'nocoord', 'metric': 'mean_response_time', 'mean_diff': -8.200359667565548, 't_p': 0.0030609785484450487, 'wilcoxon_p': 0.0032229889184236526, 'cohen_dz': -0.5899998704717859, 'n': 30}
+{'a': 'hybrid', 'b': 'nocoord', 'metric': 'roads_cleared', 'mean_diff': -17.566666666666666, 't_p': 3.9715218801385976e-08, 'wilcoxon_p': 2.116129865901232e-06, 'cohen_dz': -1.3468420338241944, 'n': 30}
+{'a': 'hybrid', 'b': 'oracle', 'metric': 'rescued', 'mean_diff': -2.2333333333333334, 't_p': 3.6348086740171484e-07, 'wilcoxon_p': 2.448202179261636e-05, 'cohen_dz': -1.1945517372216516, 'n': 30}
+{'a': 'hybrid', 'b': 'oracle', 'metric': 'cells_burned', 'mean_diff': 21.033333333333335, 't_p': 8.52812517944842e-05, 'wilcoxon_p': 0.00045162094668364, 'cohen_dz': 0.8331012145115345, 'n': 30}
+{'a': 'hybrid', 'b': 'oracle', 'metric': 'cumulative_reward', 'mean_diff': -572.8750000000007, 't_p': 5.826824282182962e-09, 'wilcoxon_p': 3.725290298461914e-09, 'cohen_dz': -1.4836526536428305, 'n': 30}
+{'a': 'hybrid', 'b': 'oracle', 'metric': 'mean_response_time', 'mean_diff': 2.8054003698972725, 't_p': 0.12453115182320014, 'wilcoxon_p': 0.09610157273709774, 'cohen_dz': 0.2888043120808037, 'n': 30}
+{'a': 'hybrid', 'b': 'oracle', 'metric': 'roads_cleared', 'mean_diff': -11.0, 't_p': 1.9219092930293263e-06, 'wilcoxon_p': 2.820226517287622e-05, 'cohen_dz': -1.0829561937802743, 'n': 30}
+
+===== run_sensitivity.py =====
+== gamma
+  hybrid|0.5         rescued=8.60±1.24 burned=55.1 R=-205 VIit=8 H=67
+  hybrid|0.9         rescued=13.55±1.16 burned=46.8 R=762 VIit=44 H=68
+  hybrid|0.95        rescued=12.70±1.41 burned=47.3 R=551 VIit=54 H=67
+  hybrid|0.99        rescued=12.95±1.39 burned=52.0 R=511 VIit=79 H=68
+  oracle|0.5         rescued=9.45±1.29 burned=46.5 R=43 VIit=9 H=nan
+  oracle|0.9         rescued=15.45±0.93 burned=28.4 R=1205 VIit=37 H=nan
+  oracle|0.95        rescued=15.20±0.96 burned=30.2 R=1154 VIit=38 H=nan
+  oracle|0.99        rescued=15.15±1.29 burned=44.4 R=1127 VIit=40 H=nan
+== noise
+  reactive|0.0       rescued=7.45±1.19 burned=42.5 R=-502 VIit=0 H=nan
+  reactive|0.1       rescued=4.95±1.14 burned=51.0 R=-1015 VIit=0 H=nan
+  reactive|0.2       rescued=4.35±0.65 burned=56.5 R=-1156 VIit=0 H=nan
+  reactive|0.3       rescued=3.85±0.88 burned=61.0 R=-1308 VIit=0 H=nan
+  nocoord|0.0        rescued=12.30±1.36 burned=40.0 R=455 VIit=48 H=271
+  nocoord|0.1        rescued=11.60±1.67 burned=51.8 R=349 VIit=52 H=281
+  nocoord|0.2        rescued=10.50±1.48 burned=43.0 R=96 VIit=54 H=299
+  nocoord|0.3        rescued=9.95±1.82 burned=53.2 R=-63 VIit=55 H=316
+  hybrid|0.0         rescued=13.10±1.34 burned=45.0 R=632 VIit=47 H=57
+  hybrid|0.1         rescued=12.70±1.41 burned=47.3 R=551 VIit=54 H=67
+  hybrid|0.2         rescued=12.60±1.25 burned=60.1 R=454 VIit=58 H=77
+  hybrid|0.3         rescued=11.30±1.89 burned=53.8 R=259 VIit=60 H=92
+== aftershock
+  reactive|0.0       rescued=6.35±1.12 burned=13.8 R=-666 VIit=0 H=nan
+  reactive|0.02      rescued=4.95±1.14 burned=51.0 R=-1015 VIit=0 H=nan
+  reactive|0.05      rescued=4.45±0.78 burned=87.0 R=-1219 VIit=0 H=nan
+  hybrid|0.0         rescued=14.65±1.13 burned=14.8 R=951 VIit=52 H=49
+  hybrid|0.02        rescued=12.70±1.41 burned=47.3 R=551 VIit=54 H=67
+  hybrid|0.05        rescued=10.75±1.37 burned=92.9 R=9 VIit=56 H=98
+  oracle|0.0         rescued=16.25±0.77 burned=8.8 R=1292 VIit=40 H=nan
+  oracle|0.02        rescued=15.20±0.96 burned=30.2 R=1154 VIit=38 H=nan
+  oracle|0.05        rescued=13.65±1.23 burned=71.3 R=819 VIit=36 H=nan
+== team
+  hybrid|small       rescued=8.27±1.76 burned=56.7 R=-428 VIit=58 H=85
+  hybrid|default     rescued=12.47±1.67 burned=46.7 R=496 VIit=54 H=68
+  hybrid|large       rescued=15.27±1.25 burned=52.6 R=1049 VIit=56 H=60
+  nocoord|small      rescued=7.60±1.66 burned=55.5 R=-500 VIit=52 H=292
+  nocoord|default    rescued=10.73±1.98 burned=55.9 R=183 VIit=52 H=285
+  nocoord|large      rescued=12.60±1.89 burned=36.4 R=542 VIit=50 H=287
+
+===== run_vi_analysis.py =====
+{
+  "vi_by_gamma": {
+    "0.5": {
+      "iters": 8.65,
+      "ms": 0.6133019999879252,
+      "frac_informative": 0.5279098255787023,
+      "max_informative_dist": 8.35,
+      "effective_horizon_1_over_1mg": 2.0
+    },
+    "0.9": {
+      "iters": 34.25,
+      "ms": 1.4592300999993313,
+      "frac_informative": 0.9964285714285716,
+      "max_informative_dist": 29.6,
+      "effective_horizon_1_over_1mg": 10.000000000000002
+    },
+    "0.95": {
+      "iters": 37.65,
+      "ms": 1.5676648000408022,
+      "frac_informative": 1.0,
+      "max_informative_dist": 30.15,
+      "effective_horizon_1_over_1mg": 19.999999999999982
+    },
+    "0.99": {
+      "iters": 40.05,
+      "ms": 1.6588109000849727,
+      "frac_informative": 1.0,
+      "max_informative_dist": 30.15,
+      "effective_horizon_1_over_1mg": 99.99999999999991
+    }
+  },
+  "vi_vs_pi": {
+    "mean_policy_agreement": 1.0,
+    "max_abs_V_diff": 7.410634456306298e-06,
+    "mean_pi_iterations": 23.2
+  }
+}
+
+===== run_priority.py =====
+AHP pesos: {'C1 Supervivencia': 0.3868, 'C2 Frecuencia': 0.1194, 'C3 Influencia': 0.2122, 'C4 Sensibilidad': 0.2122, 'C5 Cómputo': 0.0693} CR=0.004
+ 1 E1   Réplicas sísmicas                  P=4.25 top5=0.99 C4=3.23 (medido)
+ 2 I2   Tiempo de respuesta                P=4.00 top5=0.99 C4=5.0 (experto)
+ 3 E5   Ubicación de civiles atrapados     P=3.96 top5=1.00 C4=4.0 (experto)
+ 4 I1   Capacidad de transporte            P=3.93 top5=0.94 C4=5.0 (medido)
+ 5 E3   Propagación del fuego              P=3.86 top5=0.89 C4=4.0 (experto)
+ 6 E7   Transitabilidad de rutas           P=3.64 top5=0.14 C4=4.0 (experto)
+ 7 E2   Bloqueo dinámico de calles         P=3.54 top5=0.01 C4=4.0 (experto)
+ 8 I10  Factor de descuento γ              P=3.52 top5=0.04 C4=3.34 (medido)
+ 9 I8   Estado de tareas asignadas         P=3.41 top5=0.00 C4=4.0 (experto)
+10 I7   Conocimiento parcial del mapa      P=3.22 top5=0.00 C4=2.34 (medido)
+11 I9   Incertidumbre de creencia H(b)     P=3.17 top5=0.00 C4=2.03 (medido)
+12 I5   Capacidad de limpieza              P=3.12 top5=0.00 C4=3.0 (experto)
+13 I6   Capacidad de extinción             P=3.10 top5=0.00 C4=3.0 (experto)
+14 E6   Deterioro de infraestructura       P=2.70 top5=0.00 C4=2.0 (experto)
+15 E8   Interferencia de comunicaciones    P=2.67 top5=0.00 C4=3.0 (experto)
+16 E4   Visibilidad reducida               P=2.46 top5=0.00 C4=2.03 (medido)
+17 I3   Combustible disponible             P=2.45 top5=0.00 C4=2.0 (experto)
+18 I4   Estado operativo del agente        P=2.11 top5=0.00 C4=2.0 (experto)
+Spearman medio MC: 0.9817787409700722 escenarios: {'alta_sismicidad': ['E1', 'I2', 'E5', 'I1', 'E3', 'E7'], 'comms_degradadas': ['E1', 'I2', 'E5', 'I1', 'E3', 'I9']}
+
+===== make_figures.py =====
+figuras en /home/claude/urban_multiagent_rescue/results/figures tablas en /home/claude/urban_multiagent_rescue/paper/tables
