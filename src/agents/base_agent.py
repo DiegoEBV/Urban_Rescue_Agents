@@ -22,6 +22,12 @@ import time
 
 import numpy as np
 
+from .behaviours import (
+    CooperativeCNPBehaviour,
+    DeliberativeVIBehaviour,
+    JadeAgentBase,
+    ReactiveSafetyBehaviour,
+)
 from ..algorithms.belief_state import BeliefState
 from ..algorithms.planning import RoutePlanner, bfs_distances, est_distance, box_sum, hazard_map
 from ..communication import messages as M
@@ -30,13 +36,14 @@ from ..environment.urban_map import DIRS
 BELIEF_MODE = {"hybrid": "bayes", "nocoord": "bayes", "reactive": "overwrite", "oracle": "truth"}
 
 
-class BaseAgent:
+class BaseAgent(JadeAgentBase):
     role = "base"
     task_kind = None
     belief_var = None
 
     def __init__(self, aid, pos, cfg, umap, rng, mode, home_sector):
         self.id = aid
+        self._init_jade(aid)
         self.pos = tuple(pos)
         self.cfg = cfg
         self.map = umap
@@ -65,6 +72,16 @@ class BaseAgent:
         self.layer = "-"
         self.stats = {"fuel_used": 0.0, "moves": 0, "waits": 0, "latency": [], "reactive_overrides": 0,
                       "tasks_done": 0, "proposals": 0}
+        self._coop_behaviour = CooperativeCNPBehaviour(self)
+        self._reactive_behaviour = ReactiveSafetyBehaviour(self)
+        self._deliberative_behaviour = DeliberativeVIBehaviour(self)
+
+    def setup(self):
+        """Registra los comportamientos InteRRaP estilo JADE del agente."""
+        if not self.behaviours:
+            self.add_behaviour(self._coop_behaviour)
+            self.add_behaviour(self._reactive_behaviour)
+            self.add_behaviour(self._deliberative_behaviour)
 
     # ================================================================ estado
     def damage(self, steps):
@@ -289,8 +306,7 @@ class BaseAgent:
     def decide(self, sim):
         t0 = time.perf_counter()
         self.layer = "-"
-        if self.mode == "hybrid":
-            self.process_messages(sim)
+        self._coop_behaviour.action(sim)
         if self.status != "ok":
             self.intent = self.status
             action = ("stay",)
@@ -298,13 +314,13 @@ class BaseAgent:
             self.check_task_validity(sim)
             if self.mode in ("nocoord", "reactive") and self.task is None:
                 self.self_select(sim)
-            action = self.reactive_layer(sim)
+            action = self._reactive_behaviour.action(sim)
             if action is not None:
                 self.layer = "reactiva"
                 self.stats["reactive_overrides"] += 1
             else:
                 self.layer = "deliberativa"
-                action = self.deliberative_layer(sim)
+                action = self._deliberative_behaviour.action(sim)
         self.move_failed = None
         self.stats["latency"].append(time.perf_counter() - t0)
         return action

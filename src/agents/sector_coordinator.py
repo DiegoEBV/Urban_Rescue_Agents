@@ -13,17 +13,19 @@ import time
 
 import numpy as np
 
+from .behaviours import CoordinatorCNPBehaviour, JadeAgentBase
 from ..algorithms.belief_state import BeliefState
 from ..communication import messages as M
 from ..communication.contract_net import ContractNetManager, ROLE_OF_KIND
 
 
-class SectorCoordinator:
+class SectorCoordinator(JadeAgentBase):
     role = "coordinator"
     symbol = "*"
 
     def __init__(self, aid, sector, cfg, umap, bus, logger, util_agents):
         self.id = aid
+        self._init_jade(aid)
         self.sector = sector
         self.cfg = cfg
         self.map = umap
@@ -38,6 +40,11 @@ class SectorCoordinator:
         self.latency = []
         self.pos = umap.sector_centers[sector]
         self.mask = umap.sector_map == sector
+        self._cnp_behaviour = CoordinatorCNPBehaviour(self)
+
+    def setup(self):
+        if not self.behaviours:
+            self.add_behaviour(self._cnp_behaviour)
 
     def registry_by_role(self):
         """Participantes potenciales: agentes disponibles según el último informe
@@ -52,6 +59,9 @@ class SectorCoordinator:
         return res
 
     def step(self, sim):
+        self._cnp_behaviour.action(sim)
+
+    def _step_logic(self, sim):
         t0 = time.perf_counter()
         t = sim.t
         self.belief.predict()

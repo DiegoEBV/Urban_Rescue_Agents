@@ -34,7 +34,10 @@
 | Brigada | `FireAgent` | minimizar área quemada y amenaza a civiles | radio 3, intensidad | mover, extinguir (alcance 2), reabastecer | agua 15; p=0.85 |
 | Coordinador de sector | `SectorCoordinator` | asignar tareas de su sector, difundir información | sólo mensajes | CFP, ACCEPT/REJECT, CANCEL, retransmitir | sin acceso al estado verdadero |
 
-Arquitectura interna (InteRRaP-like, `base_agent.py`): reglas reactivas R1 (evacuar réplica), R2 (fuego intenso), R3 (vía bloqueada encontrada → solicitar despeje / despejar), R4 (congestión persistente → maniobra lateral). Arbitraje por subsunción: si una regla se dispara, reemplaza la acción deliberativa de ese paso.
+Arquitectura interna (InteRRaP-like + patrón JADE en Python, `behaviours.py`, `host_agent.py`, `base_agent.py`):
+- `HostAgent` despliega los 10 agentes de campo y los 4 coordinadores y los registra en `DFService` (páginas amarillas por rol y sector).
+- Cada agente de campo encapsula sus capas en `Behaviours` cíclicos (`CooperativeCNPBehaviour`, `ReactiveSafetyBehaviour`, `DeliberativeVIBehaviour`) y cada coordinador ejecuta `CoordinatorCNPBehaviour`.
+- Reglas reactivas R1 (evacuar réplica), R2 (fuego intenso), R3 (vía bloqueada encontrada → solicitar despeje / despejar), R4 (congestión persistente → maniobra lateral). Arbitraje por subsunción: si una regla se dispara, reemplaza la acción deliberativa de ese paso.
 
 ## E — Entorno
 Grilla 25×25, calles cada 4 celdas (manzanas 3×3), 2 hospitales, 3 depósitos. Dinámica estocástica en `disaster_events.py`. Accesible parcialmente, no determinista, dinámico, discreto, multiagente.

@@ -1,3 +1,4 @@
+{"t": 0, "event": "host_deploy", "host": "Host", "field_agents": 10, "coordinators": 4, "df_entries": 15}
 {"t": 0, "event": "init", "policy": "hybrid", "seed": 7, "civilians": 20, "blocked": 44, "fires": 3}
 {"t": 1, "event": "agent_done", "agent": "R2", "tid": "R2-tent-1", "reason": null}
 {"t": 1, "event": "cleared", "agent": "R0", "cell": [3, 20]}

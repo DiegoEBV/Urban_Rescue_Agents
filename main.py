@@ -1,6 +1,7 @@
-"""Punto de entrada: simulación individual (GUI, consola o exportación de video).
+"""Punto de entrada: simulación individual (3D PyGame, GUI Matplotlib, consola o exportación de video).
 
 Ejemplos:
+  python main.py --demo --3d                  # demostración 3D interactiva en PyGame (estilo clase)
   python main.py --demo --gui                 # demostración en vivo (ventana Matplotlib)
   python main.py --demo --console             # demostración por consola (respaldo)
   python main.py --demo --save demo/demo.mp4  # exporta video + capturas + log
@@ -39,7 +40,8 @@ def main():
     ap.add_argument("--noise", type=float)
     ap.add_argument("--horizon", type=int)
     ap.add_argument("--aftershock-rate", dest="aftershock_rate", type=float)
-    ap.add_argument("--gui", action="store_true", help="visualización interactiva en tiempo real")
+    ap.add_argument("--3d", dest="view_3d", action="store_true", help="visualización 3D interactiva en PyGame con HUD FIPA-ACL")
+    ap.add_argument("--gui", action="store_true", help="visualización interactiva en tiempo real (Matplotlib)")
     ap.add_argument("--console", action="store_true", help="visualización ASCII por consola")
     ap.add_argument("--delay", type=float, default=0.05, help="pausa entre pasos (s)")
     ap.add_argument("--save", help="exportar animación (.mp4 o .gif) y capturas")
@@ -53,7 +55,10 @@ def main():
     print(f"Escenario: política={cfg.policy} semilla={cfg.seed} γ={cfg.gamma} ruido={cfg.noise} "
           f"réplicas programadas={list(cfg.scripted_aftershocks)}")
 
-    if args.gui:
+    if args.view_3d:
+        from src.visualization.engine3d import live_3d
+        metrics = live_3d(sim, rebuild_sim=lambda: Simulation(cfg))
+    elif args.gui:
         from src.visualization.dashboard import live
         live(sim, args.delay)
         metrics = sim.run()

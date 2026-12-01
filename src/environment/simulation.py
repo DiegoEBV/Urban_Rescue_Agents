@@ -12,8 +12,10 @@ from .disaster_events import World, DisasterEventGenerator
 from ..agents.rubble_agent import RubbleAgent
 from ..agents.ambulance_agent import AmbulanceAgent
 from ..agents.fire_agent import FireAgent, HOSE_RANGE
+from ..agents.host_agent import HostAgent
 from ..agents.sector_coordinator import SectorCoordinator
 from ..algorithms.planning import bfs_distances, est_distance
+from ..communication.acl import DFService
 from ..communication.messages import MessageBus
 
 # Recompensa de equipo R(s,a) en "equivalentes-vida" (1 vida = 100)
@@ -33,6 +35,8 @@ class Simulation:
         self.map = UrbanMap(cfg.grid_size, cfg.block)
         self.world = World(cfg, self.map, self.rng_world)
         self.bus = MessageBus(np.random.default_rng(s_comm))
+        self.df = DFService()
+        self.host = HostAgent("Host")
         self.events: List[dict] = []
         self.t = 0
         self.frames = []
@@ -51,24 +55,18 @@ class Simulation:
 
     # ----------------------------------------------------------------- setup
     def _build_agents(self):
-        cfg, m = self.cfg, self.map
-        self.agents = []
-        specs = [(RubbleAgent, cfg.n_rubble, "R", m.depots), (AmbulanceAgent, cfg.n_ambulance, "A", m.hospitals),
-                 (FireAgent, cfg.n_fire, "F", m.depots)]
-        for cls, n, pfx, bases in specs:
-            for i in range(n):
-                base = bases[i % len(bases)]
-                home = (m.sector_of(base) + i) % 4 if n > len(bases) else m.sector_of(base)
-                self.agents.append(cls(f"{pfx}{i}", base, cfg, m, self.rng_agents, cfg.policy, home))
-        self.by_id = {a.id: a for a in self.agents}
-        proto = {"rubble": RubbleAgent("proto_r", (0, 0), cfg, m, self.rng_agents, "hybrid", 0),
-                 "ambulance": AmbulanceAgent("proto_a", (0, 0), cfg, m, self.rng_agents, "hybrid", 0),
-                 "fire": FireAgent("proto_f", (0, 0), cfg, m, self.rng_agents, "hybrid", 0)}
-        self.coordinators = [SectorCoordinator(f"C{k}", k, cfg, m, self.bus, self.log, proto) for k in range(4)]
-        for c in self.coordinators:
-            c.peers = [o.id for o in self.coordinators if o is not c]
-            for a in self.agents:     # registro inicial en el Directory Facilitator
-                c.registry[a.id] = (a.role, a.pos, 0)
+        self.agents, self.by_id, self.coordinators = self.host.deploy(self)
+
+    def trigger_manual_aftershock(self, center=None, radius: int = 4):
+        """Dispara una réplica sísmica manual (útil en la demostración interactiva 3D)."""
+        if center is None:
+            center = (self.map.H // 2, self.map.W // 2)
+        nb, dmg = self.world.aftershock(self.t, center, radius, self.agents, self.rng_events)
+        self.counters["aftershocks"] += 1
+        self.counters["new_blocks"] += nb
+        self.counters["agents_damaged"] += len(dmg)
+        self.log(self.t, "aftershock", center=center, radius=radius, new_blocks=nb, damaged=dmg, manual=True)
+        return nb, dmg
 
     def coordinator_id(self, sector: int) -> str:
         return f"C{sector}"

@@ -3,4 +3,5 @@ scipy>=1.10
 matplotlib>=3.7
 networkx>=3.0
 pytest>=7.0
+pygame>=2.5.0  # para --3d (en Python 3.14 se puede usar pygame-ce>=2.5.8)
 # Opcional: ffmpeg en el PATH para exportar .mp4 (sin ffmpeg se puede exportar .gif con Pillow, incluido en matplotlib)
