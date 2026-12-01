@@ -54,7 +54,7 @@ Más detalle en `docs/architecture.md` y `docs/mathematical_model.md`.
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m pytest -q                                     # 31 passed
+python -m pytest -q                                     # 35 passed
 ```
 
 ## 5. Ejecución
@@ -112,7 +112,7 @@ Lectura:
 Ver el paper, Sección VIII, y `results/data/baselines_summary.json`.
 
 ## 9. Pruebas
-`python -m pytest -q` ejecuta las 31 pruebas. Cubren:
+`python -m pytest -q` ejecuta las 35 pruebas. Cubren:
 - inicialización y topología;
 - creación de los cuatro roles;
 - reproducibilidad;
@@ -130,7 +130,9 @@ Ver el paper, Sección VIII, y `results/data/baselines_summary.json`.
 - que el coordinador no sea omnisciente;
 - la capa reactiva ante una réplica;
 - la gestión de combustible;
-- episodios completos con las cuatro políticas.
+- episodios completos con las cuatro políticas;
+- despliegue del `HostAgent` y registro en el `DFService`, y comportamientos JADE de cada agente;
+- trazas visuales FIPA-ACL con réplica manual y proyección de la cámara 3D.
 
 ## 10. Limitaciones conocidas
 - **No se resuelve el Dec-POMDP exacto**, porque es NEXP-completo. La política es ε-óptima sólo para el MDP local de navegación de cada agente. La asignación es una heurística de mercado (Contract-Net).
