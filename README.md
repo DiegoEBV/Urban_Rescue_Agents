@@ -4,30 +4,30 @@
 Este repositorio contiene un sistema multiagente abierto y descentralizado en Python. Diez agentes de campo heterogéneos (remoción de escombros, ambulancias y brigadas contra incendios) y cuatro coordinadores de sector toman decisiones secuenciales bajo incertidumbre, observabilidad parcial, réplicas sísmicas y comunicaciones con pérdidas.
 
 Componentes:
-- **Modelo:** un Dec-POMDP, que se aproxima de forma explícita mediante (i) una creencia bayesiana factorizada por celda, (ii) un MDP local de navegación resuelto con **Value Iteration** (también se implementó Policy Iteration para validarlo), (iii) asignación con **FIPA-Contract-Net** y (iv) agentes **híbridos estilo InteRRaP** con una capa reactiva.
-- **Visualización:** en tiempo real con Matplotlib, con modo consola de respaldo.
-- **Validación:** 31 pruebas automáticas y experimentos reproducibles con semillas fijas.
+- **Modelo:** un Dec-POMDP, que se aproxima de forma explícita mediante (i) una creencia bayesiana factorizada por celda, (ii) un MDP local de navegación resuelto con **Value Iteration** (también se implementó Policy Iteration para validarlo), (iii) asignación con **FIPA-Contract-Net** y (iv) agentes **híbridos estilo InteRRaP** estructurados con el patrón **JADE en Python** (`HostAgent`, `DFService`, `ACLMessage`/`Performative` y `Behaviours`) visto en clase.
+- **Visualización:** visor **3D interactivo en PyGame** (`--3d`, con cámara orbital, haces visuales FIPA-ACL, modo creencia bayesiana `V` e inspector de agente), tablero en vivo con Matplotlib (`--gui`) y modo consola (`--console`).
+- **Validación:** 35 pruebas automáticas y experimentos reproducibles con semillas fijas.
 
 ---
 
 ## 1. Estructura
 ```text
 urban_multiagent_rescue/
-├── main.py                      # simulación individual: --gui | --console | --save
+├── main.py                      # simulación individual: --3d | --gui | --console | --save
 ├── config.py                    # TODOS los parámetros (SimConfig) + DEMO_CONFIG
 ├── src/
 │   ├── environment/  urban_map.py · disaster_events.py · simulation.py
-│   ├── agents/       base_agent.py · rubble_agent.py · ambulance_agent.py · fire_agent.py · sector_coordinator.py
+│   ├── agents/       behaviours.py · host_agent.py · base_agent.py · rubble_agent.py · ambulance_agent.py · fire_agent.py · sector_coordinator.py
 │   ├── algorithms/   value_iteration.py (VI + PI) · belief_state.py (Bayes) · planning.py (BFS, riesgo, planificador)
-│   ├── communication/ messages.py (FIPA-ACL, bus con pérdidas) · contract_net.py
-│   ├── visualization/ dashboard.py (tablero en vivo, exportación MP4/GIF, ASCII)
+│   ├── communication/ acl.py (FIPA-ACL, DFService, VisualRadioBeam) · messages.py (bus con pérdidas) · contract_net.py
+│   ├── visualization/ engine3d.py (visor 3D PyGame) · hud.py (HUD + consola ACL) · dashboard.py (Matplotlib, MP4/GIF, ASCII)
 │   └── metrics/      performance.py
 ├── experiments/  run_baselines.py · run_sensitivity.py · run_vi_analysis.py · run_priority.py · make_figures.py · run_all.py
-├── tests/        test_system.py   (31 pruebas)
+├── tests/        test_system.py   (35 pruebas)
 ├── results/      data/ (CSV/JSON)  figures/ (PNG)  logs/ (JSONL, salidas)
 ├── demo/         demo.mp4 + capturas demo_t*.png
 ├── paper/        paper.tex · paper.pdf · tables/
-└── docs/         mathematical_model.md · architecture.md · defensa_preguntas.md · guion_demo.md · auditoria_rubrica.md
+└── docs/         mathematical_model.md · architecture.md
 ```
 
 ## 2. Arquitectura (resumen)
@@ -59,12 +59,15 @@ python -m pytest -q                                     # 31 passed
 
 ## 5. Ejecución
 ```bash
-python main.py --demo --gui                  # DEMOSTRACIÓN en vivo (ventana interactiva)
+python main.py --demo --3d                   # DEMOSTRACIÓN 3D interactiva (PyGame + HUD FIPA-ACL)
+python main.py --demo --gui                  # DEMOSTRACIÓN 2D en vivo (ventana Matplotlib)
 python main.py --demo --console              # respaldo por consola (ASCII)
 python main.py --demo --save demo/demo.mp4   # exporta video + capturas + log JSONL
 python main.py --policy reactive --seed 3    # un episodio con otra política; imprime métricas
-python main.py --demo --gamma 0.5 --gui      # mismo escenario con agentes miopes
+python main.py --demo --gamma 0.5 --3d       # mismo escenario 3D con agentes miopes
 ```
+
+Controles del visor 3D (`--3d`): `Espacio` pausar/reanudar, `N` avanzar un paso, `Tab` cambiar agente inspeccionado, `V` alternar vista Verdad / Creencia bayesiana $b_t$, `1–4` presets de cámara, arrastrar/flechas para orbitar, rueda para zoom, `+/-` velocidad, `T` disparar una réplica sísmica en vivo y `R` reiniciar.
 Cada ejecución guarda el log de eventos en `results/logs/episode_<política>_seed<semilla>.jsonl`. Ese log registra, entre otros, `aftershock`, `cfp`, `task_awarded`, `agent_commit`, `blocked_route`, `request_received`, `cleared`, `extinguished`, `civilian_loaded` y `civilian_rescued`.
 
 ## 6. Configuración de escenarios

@@ -296,3 +296,65 @@ def test_full_episode_runs(policy):
     assert m["steps"] > 0
     assert m["rescued"] + m["dead"] <= m["civilians"]
     assert 0.0 <= m["survival_rate"] <= 1.0
+
+
+# -------------------------------------------- arquitectura estilo JADE y 3D
+def test_host_agent_and_df_service():
+    sim = Simulation(small_cfg())
+    assert sim.host.id == "Host"
+    assert len(sim.df.search_by_role("rubble")) == sim.cfg.n_rubble
+    assert len(sim.df.search_by_role("ambulance")) == sim.cfg.n_ambulance
+    assert len(sim.df.search_by_role("fire")) == sim.cfg.n_fire
+    assert len(sim.df.search_by_role("coordinator")) == 4
+    assert sim.df.get_agent("Host") is sim.host
+    assert sim.df.get_agent("C0") is sim.coordinators[0]
+
+
+def test_jade_behaviours_registered():
+    from src.agents.behaviours import ParallelBehaviour, TickerBehaviour, OneShotBehaviour
+    sim = Simulation(small_cfg())
+    for a in sim.agents:
+        assert a.aid.local_name == a.id
+        assert len(a.behaviours) == 3
+    for c in sim.coordinators:
+        assert c.aid.local_name == c.id
+        assert len(c.behaviours) == 1
+    # verificar comportamientos compuestos (Ticker / OneShot / Parallel)
+    hits = []
+
+    class _Once(OneShotBehaviour):
+        def on_execute(self, s=None):
+            hits.append("once")
+
+    class _Tick(TickerBehaviour):
+        def on_tick(self, s=None):
+            hits.append("tick")
+
+    pb = ParallelBehaviour(sim.host)
+    pb.add_sub_behaviour(_Once(sim.host))
+    pb.add_sub_behaviour(_Tick(sim.host, period_steps=2))
+    pb.action(sim)
+    pb.action(sim)
+    assert hits == ["once", "tick"]
+
+
+def test_visual_acl_beams_and_manual_aftershock():
+    sim = Simulation(small_cfg(horizon=15, policy="hybrid"))
+    sim.bus.record_visuals = True
+    for _ in range(10):
+        sim.step()
+    assert len(sim.bus.acl_logs) > 0
+    sim.bus.decay_beams(2.0)
+    assert sim.bus.radio_beams == []
+    before = sim.counters["aftershocks"]
+    sim.trigger_manual_aftershock((12, 12), radius=3)
+    assert sim.counters["aftershocks"] == before + 1
+
+
+def test_camera_3d_projection():
+    from src.visualization.engine3d import Camera3D
+    cam = Camera3D()
+    p2, depth = cam.project((0.0, 0.0, 0.0), (400, 300))
+    assert isinstance(p2[0], int) and isinstance(p2[1], int) and depth > 0
+    cam.set_mode(2)
+    assert cam.mode_index == 2
